@@ -32,6 +32,7 @@ import {
   CHANNEL_TYPE_SNUMOM,
   CHANNEL_TYPE_XXUAN,
   CHANNEL_TYPE_XXUAN_UPSCALE,
+  CHANNEL_TYPE_SEEDANCE,
   CHANNEL_TYPE_NEW_API,
   CHANNEL_TYPE_SUB2_API,
 } from '../constants'
@@ -422,6 +423,28 @@ export const CHANNEL_TYPE_CONFIGS: Record<number, ChannelTypeConfig> = {
       'wan3.0-image-prime',
     ],
     hints: { models: 'Models fetched from upstream /v1/models' },
+  },
+  [CHANNEL_TYPE_SEEDANCE]: {
+    id: CHANNEL_TYPE_SEEDANCE,
+    name: CHANNEL_TYPES[CHANNEL_TYPE_SEEDANCE],
+    icon: 'openai',
+    defaultBaseUrl: '',
+    supportedModels: [
+      'seedance2.0-P',
+      'seedance2.5-P',
+      'seedance2.0-mini-P',
+      'seedance2.0-fast-P',
+      'seedance2.5-flash-P',
+    ],
+    hints: {
+      baseUrl:
+        'Platform BASE_URL from your console (with or without /v1; it is added automatically).',
+      key: 'Bearer API key created in the platform console',
+      models:
+        'Recommended public names only; map any model configured by the platform. Capabilities and prices are validated upstream.',
+      other:
+        'Standard /v1/videos channel: references/content passthrough, first/last frame modes, authenticated content fallback, cache 99% to 100%.',
+    },
   },
   [CHANNEL_TYPE_SUB2_API]: {
     id: CHANNEL_TYPE_SUB2_API,

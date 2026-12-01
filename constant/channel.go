@@ -82,7 +82,8 @@ const (
 	// 82–84 are reserved for the deferred official integration.
 	ChannelTypeXxuan        = 85
 	ChannelTypeXxuanUpscale = 86
-	ChannelTypeDummy        = 87 // count sentinel; never a persisted channel type
+	ChannelTypeSeedance     = 87
+	ChannelTypeDummy        = 88 // count sentinel; never a persisted channel type
 
 )
 
@@ -174,6 +175,7 @@ var ChannelBaseURLs = []string{
 	"",                                 //84 reserved
 	"https://api.xxuanaigc.cn/open/v1", //85 xxuan generation
 	"https://api.xxuanaigc.cn/open/v1", //86 xxuan upscale
+	"",                                 //87 seedance (platform BASE_URL is account-specific)
 }
 
 var ChannelTypeNames = map[int]string{
@@ -257,6 +259,7 @@ var ChannelTypeNames = map[int]string{
 	ChannelTypeSnumom:         "snumom",
 	ChannelTypeXxuan:          "xxuan Video Generation",
 	ChannelTypeXxuanUpscale:   "xxuan Video Upscale",
+	ChannelTypeSeedance:       "seedance",
 }
 
 func GetChannelTypeName(channelType int) string {

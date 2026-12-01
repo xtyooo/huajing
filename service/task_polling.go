@@ -457,6 +457,7 @@ func updateVideoSingleTask(ctx context.Context, adaptor TaskPollingAdaptor, ch *
 		return fmt.Errorf("task %s not found", taskId)
 	}
 	xxuanTask := isXxuanTaskPlatform(task.Platform)
+	seedanceTask := task.Platform == constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeSeedance))
 	if xxuanTask && task.PrivateData.NextPollAt > time.Now().Unix() {
 		return nil
 	}
@@ -479,7 +480,9 @@ func updateVideoSingleTask(ctx context.Context, adaptor TaskPollingAdaptor, ch *
 		return fmt.Errorf("readAll failed for task %s: %w", taskId, err)
 	}
 
-	if !xxuanTask {
+	// Seedance result metadata may carry a signed CDN URL; do not write the raw
+	// provider envelope to debug logs for this channel.
+	if !xxuanTask && !seedanceTask {
 		logger.LogDebug(ctx, "updateVideoSingleTask response: %s", responseBody)
 	}
 
@@ -490,7 +493,8 @@ func updateVideoSingleTask(ctx context.Context, adaptor TaskPollingAdaptor, ch *
 	// nested result. Let these adaptors parse it before the generic decoder
 	// discards the result URL.
 	if task.Platform == constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeAnhe)) ||
-		task.Platform == constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeSnumom)) || xxuanTask {
+		task.Platform == constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeSnumom)) ||
+		task.Platform == constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeSeedance)) || xxuanTask {
 		if taskResult, err = adaptor.ParseTaskResult(responseBody); err != nil {
 			return fmt.Errorf("parseTaskResult failed for task %s: %w", taskId, err)
 		}
@@ -523,6 +527,14 @@ func updateVideoSingleTask(ctx context.Context, adaptor TaskPollingAdaptor, ch *
 			return err
 		}
 		logger.LogDebug(ctx, "updateVideoSingleTask xxuan status: %s", taskResult.Status)
+	} else if seedanceTask {
+		// Signed result URLs belong only in the provider response; keep the task
+		// data minimal and avoid logging the parsed URL.
+		task.Data, err = common.Marshal(map[string]any{"status": taskResult.Status, "progress": taskResult.Progress})
+		if err != nil {
+			return err
+		}
+		logger.LogDebug(ctx, "updateVideoSingleTask seedance status: %s", taskResult.Status)
 	} else {
 		task.Data = redactVideoResponseBody(responseBody)
 		logger.LogDebug(ctx, "updateVideoSingleTask taskResult: %+v", taskResult)

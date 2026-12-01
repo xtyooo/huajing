@@ -574,6 +574,11 @@ export const STATIC_I18N_KEYS = [
   'Verification scope is missing',
   'xxuan Video Generation',
   'xxuan Video Upscale',
+  'seedance Video Generation',
+  'Platform BASE_URL from your console (with or without /v1; it is added automatically).',
+  'Bearer API key created in the platform console',
+  'Recommended public names only; map any model configured by the platform. Capabilities and prices are validated upstream.',
+  'Standard /v1/videos channel: references/content passthrough, first/last frame modes, authenticated content fallback, cache 99% to 100%.',
   'Fetch product IDs from upstream /catalog; configure public model mappings and prices separately.',
   'Use a public model alias for routing and pricing. Source video is uploaded automatically; duration is verified upstream.',
 ] as const

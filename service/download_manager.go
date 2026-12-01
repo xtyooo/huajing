@@ -219,7 +219,8 @@ func (dm *downloadManager) downloadTaskResult(task *model.Task) {
 		dlHeaders := target.Headers[i%len(target.Headers)]
 		if task.Platform == constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeWanchen)) ||
 			task.Platform == constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeYaochen)) ||
-			task.Platform == constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeSnumom)) {
+			task.Platform == constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeSnumom)) ||
+			task.Platform == constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeSeedance)) {
 			resp, err = downloadChannelMedia(downloadCtx, target.URL, dlHeaders)
 		} else {
 			resp, err = DoDownloadRequestWithHeadersContext(downloadCtx, target.URL, dlHeaders, "download_task_result")
@@ -472,7 +473,7 @@ func resolveMediaDownloadTarget(task *model.Task) (mediaDownloadTarget, error) {
 		if baseURL == "" {
 			return mediaDownloadTarget{}, fmt.Errorf("channel base URL is empty")
 		}
-		if channel.Type == constant.ChannelTypeWanchen || channel.Type == constant.ChannelTypeYaochen {
+		if channel.Type == constant.ChannelTypeWanchen || channel.Type == constant.ChannelTypeYaochen || channel.Type == constant.ChannelTypeSeedance {
 			baseURL = strings.TrimSuffix(strings.TrimRight(baseURL, "/"), "/v1")
 		}
 		return mediaDownloadTarget{
@@ -549,7 +550,8 @@ func usesOpenAIVideoContentEndpoint(platform constant.TaskPlatform) bool {
 		platform == constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeShafu)) ||
 		platform == constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeManying)) ||
 		platform == constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeWanchen)) ||
-		platform == constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeYaochen))
+		platform == constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeYaochen)) ||
+		platform == constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeSeedance))
 }
 
 // These adaptors validate their result URLs. An empty parsed URL means use
@@ -560,6 +562,7 @@ func requiresValidatedVideoResultURL(platform constant.TaskPlatform) bool {
 		platform == constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeYaochen)) ||
 		platform == constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeLongxia6)) ||
 		platform == constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeSnumom)) ||
+		platform == constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeSeedance)) ||
 		isXxuanTaskPlatform(platform)
 }
 

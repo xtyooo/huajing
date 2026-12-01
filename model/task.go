@@ -270,7 +270,8 @@ func InitTask(platform constant.TaskPlatform, relayInfo *commonRelay.RelayInfo) 
 			relayInfo.ChannelMeta.ChannelType == constant.ChannelTypeManying ||
 			relayInfo.ChannelMeta.ChannelType == constant.ChannelTypeSnumom ||
 			relayInfo.ChannelMeta.ChannelType == constant.ChannelTypeXxuan ||
-			relayInfo.ChannelMeta.ChannelType == constant.ChannelTypeXxuanUpscale {
+			relayInfo.ChannelMeta.ChannelType == constant.ChannelTypeXxuanUpscale ||
+			relayInfo.ChannelMeta.ChannelType == constant.ChannelTypeSeedance {
 			privateData.Key = relayInfo.ChannelMeta.ApiKey
 		}
 		if relayInfo.UpstreamModelName != "" {

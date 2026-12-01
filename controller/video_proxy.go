@@ -116,9 +116,9 @@ func VideoProxy(c *gin.Context) {
 			videoProxyError(c, http.StatusBadGateway, "server_error", "Failed to resolve Vertex video URL")
 			return
 		}
-	case constant.ChannelTypeOpenAI, constant.ChannelTypeSora, constant.ChannelTypeAnhe, constant.ChannelTypeShafu, constant.ChannelTypeManying, constant.ChannelTypeWanchen, constant.ChannelTypeYaochen:
+	case constant.ChannelTypeOpenAI, constant.ChannelTypeSora, constant.ChannelTypeAnhe, constant.ChannelTypeShafu, constant.ChannelTypeManying, constant.ChannelTypeWanchen, constant.ChannelTypeYaochen, constant.ChannelTypeSeedance:
 		// 安和、shafu、manying 与 OpenAI/Sora 一样通过上游 content 接口输出视频，必须携带任务提交时选中的渠道密钥。
-		if channel.Type == constant.ChannelTypeWanchen || channel.Type == constant.ChannelTypeYaochen {
+		if channel.Type == constant.ChannelTypeWanchen || channel.Type == constant.ChannelTypeYaochen || channel.Type == constant.ChannelTypeSeedance {
 			baseURL = strings.TrimSuffix(strings.TrimRight(baseURL, "/"), "/v1")
 		}
 		videoURL = fmt.Sprintf("%s/v1/videos/%s/content", baseURL, url.PathEscape(task.GetUpstreamTaskID()))
@@ -181,7 +181,7 @@ func VideoProxy(c *gin.Context) {
 		return
 	}
 
-	if channel.Type == constant.ChannelTypeWanchen || channel.Type == constant.ChannelTypeYaochen {
+	if channel.Type == constant.ChannelTypeWanchen || channel.Type == constant.ChannelTypeYaochen || channel.Type == constant.ChannelTypeSeedance {
 		client = service.SameOriginMediaClient(client)
 	}
 	resp, err := client.Do(req)

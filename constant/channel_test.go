@@ -34,6 +34,7 @@ func TestCustomChannelTypeIDsRemainStable(t *testing.T) {
 		"yaochen":         79,
 		"longxia6":        80,
 		"snumom":          81,
+		"seedance":        87,
 	}
 
 	actual := map[string]int{
@@ -61,14 +62,17 @@ func TestCustomChannelTypeIDsRemainStable(t *testing.T) {
 		"yaochen":         ChannelTypeYaochen,
 		"longxia6":        ChannelTypeLongxia6,
 		"snumom":          ChannelTypeSnumom,
+		"seedance":        ChannelTypeSeedance,
 	}
 
 	assert.Equal(t, expected, actual)
-	assert.Equal(t, 87, ChannelTypeDummy)
+	assert.Equal(t, 88, ChannelTypeDummy)
 	assert.Equal(t, 85, ChannelTypeXxuan)
 	assert.Equal(t, 86, ChannelTypeXxuanUpscale)
+	assert.Equal(t, 87, ChannelTypeSeedance)
 	assert.Equal(t, "https://api.xxuanaigc.cn/open/v1", ChannelBaseURLs[ChannelTypeXxuan])
 	assert.Equal(t, ChannelBaseURLs[ChannelTypeXxuan], ChannelBaseURLs[ChannelTypeXxuanUpscale])
+	assert.Equal(t, "", ChannelBaseURLs[ChannelTypeSeedance])
 	require.Len(t, ChannelBaseURLs, ChannelTypeDummy)
 	for name, channelType := range actual {
 		assert.Equal(t, name, ChannelTypeNames[channelType])

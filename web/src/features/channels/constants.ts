@@ -21,7 +21,8 @@ For commercial licensing, please contact support@quantumnous.com
 // All label/name values are i18n keys; use t(value) when displaying.
 // ============================================================================
 
-// 58-80 已被二开渠道占用，官方新增渠道必须使用新的编号以保持持久化语义稳定。
+// 58-81、85-87 已被二开渠道占用；82-84 预留给暂停的官方候选。
+// 官方新增渠道必须使用新的编号以保持持久化语义稳定。
 export const CHANNEL_TYPE_SUB2_API = 68
 export const CHANNEL_TYPE_NEW_API = 69
 export const CHANNEL_TYPE_ANHE = 70
@@ -39,6 +40,7 @@ export const CHANNEL_TYPE_SNUMOM = 81
 // 82–84 remain reserved for the deferred official integration.
 export const CHANNEL_TYPE_XXUAN = 85
 export const CHANNEL_TYPE_XXUAN_UPSCALE = 86
+export const CHANNEL_TYPE_SEEDANCE = 87
 
 export const CHANNEL_TYPES = {
   0: 'Unknown',
@@ -121,13 +123,14 @@ export const CHANNEL_TYPES = {
   81: 'snumom',
   85: 'xxuan Video Generation',
   86: 'xxuan Video Upscale',
+  87: 'seedance Video Generation',
 } as const
 
 const CHANNEL_TYPE_DISPLAY_ORDER: number[] = [
   1, 14, 33, 24, 43, 3, 41, 48, 69, 64, 42, 34, 20, 4, 40, 27, 25, 17, 26, 15,
   46, 23, 18, 45, 31, 35, 49, 19, 47, 37, 38, 39, 11, 8, 57, 68, 22, 21, 44, 2,
   5, 36, 50, 51, 52, 53, 54, 55, 56, 58, 59, 60, 61, 62, 63, 65, 66, 67, 70, 71,
-  72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 85, 86,
+  72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 85, 86, 87,
 ]
 
 export const CHANNEL_TYPE_OPTIONS: { value: number; label: string }[] = (() => {

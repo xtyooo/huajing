@@ -53,6 +53,7 @@ import (
 	taskmuse "github.com/QuantumNous/new-api/relay/channel/task/muse"
 	tasknaonao "github.com/QuantumNous/new-api/relay/channel/task/naonao"
 	tasksd0717 "github.com/QuantumNous/new-api/relay/channel/task/sd0717"
+	taskseedance "github.com/QuantumNous/new-api/relay/channel/task/seedance"
 	taskshafu "github.com/QuantumNous/new-api/relay/channel/task/shafu"
 	tasksnumom "github.com/QuantumNous/new-api/relay/channel/task/snumom"
 	tasksora "github.com/QuantumNous/new-api/relay/channel/task/sora"
@@ -237,6 +238,8 @@ func GetTaskAdaptor(platform constant.TaskPlatform) channel.TaskAdaptor {
 			return &xxuan.TaskAdaptor{Upscale: true}
 		case constant.ChannelTypeSnumom:
 			return &tasksnumom.TaskAdaptor{}
+		case constant.ChannelTypeSeedance:
+			return &taskseedance.TaskAdaptor{}
 		}
 	}
 	return nil

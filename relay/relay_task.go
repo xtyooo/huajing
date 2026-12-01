@@ -172,7 +172,8 @@ func RelayTaskSubmit(c *gin.Context, info *relaycommon.RelayInfo) (*TaskSubmitRe
 		platform == constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeLongxia6)) ||
 		platform == constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeSnumom)) ||
 		platform == constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeXxuan)) ||
-		platform == constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeXxuanUpscale))
+		platform == constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeXxuanUpscale)) ||
+		platform == constant.TaskPlatform(strconv.Itoa(constant.ChannelTypeSeedance))
 	if info.OriginModelName != "" && needsMappedModelValidation {
 		info.UpstreamModelName = info.OriginModelName
 		if err := helper.ModelMappedHelper(c, info, nil); err != nil {

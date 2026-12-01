@@ -19,6 +19,7 @@ import (
 	"github.com/QuantumNous/new-api/relay/channel/advancedcustom"
 	"github.com/QuantumNous/new-api/relay/channel/gemini"
 	"github.com/QuantumNous/new-api/relay/channel/ollama"
+	"github.com/QuantumNous/new-api/relay/channel/task/seedance"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	relayconstant "github.com/QuantumNous/new-api/relay/constant"
 	"github.com/QuantumNous/new-api/relaykit/dto"
@@ -340,6 +341,10 @@ func fetchChannelUpstreamModelIDs(channel *model.Channel) ([]string, error) {
 	if channel.Type == constant.ChannelTypeXxuanUpscale {
 		// Upscale options describe output capabilities, not upstream model IDs.
 		return []string{"xxuan-video-upscale"}, nil
+	}
+	if channel.Type == constant.ChannelTypeSeedance {
+		// The provider documents a fixed public model set and no catalog endpoint.
+		return append([]string(nil), seedance.ModelList...), nil
 	}
 	if channel.Type == constant.ChannelTypeXxuan {
 		key, _, apiErr := channel.GetNextEnabledKey()

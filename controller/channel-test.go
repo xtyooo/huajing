@@ -103,6 +103,7 @@ func testChannel(ctx context.Context, channel *model.Channel, testUserID int, te
 		constant.ChannelTypeSnumom,
 		constant.ChannelTypeXxuan,
 		constant.ChannelTypeXxuanUpscale,
+		constant.ChannelTypeSeedance,
 	}
 	if lo.Contains(unsupportedTestChannelTypes, channel.Type) {
 		channelTypeName := constant.GetChannelTypeName(channel.Type)
