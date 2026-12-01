@@ -40,4 +40,5 @@ func TestSeedanceContentDownloadAndAuth(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "https://provider.example.test/v1/videos/private-id/content", target.URL)
 	require.Equal(t, "Bearer selected", target.Headers[0]["Authorization"])
+	require.Equal(t, ".mp4", resolveMediaFileExtension(platform, target.URL, "application/octet-stream"))
 }

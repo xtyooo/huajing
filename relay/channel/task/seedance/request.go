@@ -331,8 +331,15 @@ func readRequest(c *gin.Context, info *relaycommon.RelayInfo) (*validatedRequest
 			// enabled, so a request without a positive duration would be free.
 			return nil, invalid("invalid_duration", "requests without an explicit positive duration cannot use resolution pricing")
 		}
-		if !hasDraftTask && !fixedPerCallConfigured(publicModel) {
-			return nil, invalid("invalid_duration", "requests without an explicit positive duration require a fixed per-call price with skip_seconds enabled")
+		switch {
+		case hasDraftTask, omniType == "edit":
+			if !fixedPerCallConfigured(publicModel) {
+				return nil, invalid("invalid_duration", "requests without an explicit positive duration require a fixed per-call price with skip_seconds enabled")
+			}
+		default:
+			// Normal generation and extension must carry a provider duration;
+			// fixed per-call pricing must not silently accept a missing one.
+			return nil, invalid("invalid_duration", "seconds is required for normal generation")
 		}
 	}
 
@@ -736,7 +743,10 @@ func fixedPerCallConfigured(modelName string) bool {
 	if !billing_setting.GetSkipSeconds(modelName) {
 		return false
 	}
-	price, ok := ratio_setting.GetModelPrice(modelName, false)
+	if price, ok := ratio_setting.GetModelPrice(modelName, false); ok {
+		return price > 0
+	}
+	price, ok := ratio_setting.GetDefaultModelPriceMap()[modelName]
 	return ok && price > 0
 }
 

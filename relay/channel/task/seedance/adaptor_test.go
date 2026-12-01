@@ -3,6 +3,7 @@ package seedance
 import (
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -147,4 +148,21 @@ func TestParseTaskResultUnknownNonTerminalStatusKeepsInProgress(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, model.TaskStatusInProgress, result.Status)
 	assert.Equal(t, "10%", result.Progress)
+}
+
+func TestFetchTaskUsesUpstreamIDAndBearer(t *testing.T) {
+	var gotPath, gotAuth string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.Path
+		gotAuth = r.Header.Get("Authorization")
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"status":"in_progress"}`))
+	}))
+	defer server.Close()
+
+	resp, err := (&TaskAdaptor{}).FetchTask(server.URL+"/v1", "key-1", map[string]any{"task_id": "task_abc"}, "")
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	assert.Equal(t, "/v1/videos/task_abc", gotPath)
+	assert.Equal(t, "Bearer key-1", gotAuth)
 }

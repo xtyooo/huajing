@@ -182,6 +182,14 @@ func TestDurationAliasesAndConflicts(t *testing.T) {
 	}
 }
 
+func TestNormalGenerationRequiresDurationEvenWithFixedPricing(t *testing.T) {
+	enableFixedPerCall(t, "public-video")
+	c, info := testContext(t, `{"model":"m","prompt":"p"}`)
+	taskErr := (&TaskAdaptor{}).ValidateRequestAndSetAction(c, info)
+	require.NotNil(t, taskErr)
+	assert.Equal(t, "invalid_duration", taskErr.Code)
+}
+
 func TestAspectRatioConflict(t *testing.T) {
 	c, info := testContext(t, `{"model":"m","prompt":"p","seconds":8,"aspect_ratio":"16:9","ratio":"9:16"}`)
 	taskErr := (&TaskAdaptor{}).ValidateRequestAndSetAction(c, info)
