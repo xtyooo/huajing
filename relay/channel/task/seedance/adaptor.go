@@ -236,7 +236,10 @@ func validResultURL(value string) bool {
 	if err != nil || parsed.Scheme != "https" || parsed.Host == "" || parsed.User != nil {
 		return false
 	}
-	host := strings.ToLower(parsed.Hostname())
+	host := strings.TrimRight(strings.ToLower(parsed.Hostname()), ".")
+	if host == "" || isNumericHost(host) {
+		return false
+	}
 	if host == "localhost" || strings.HasSuffix(host, ".localhost") || strings.HasSuffix(host, ".local") {
 		return false
 	}

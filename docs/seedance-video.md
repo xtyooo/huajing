@@ -90,6 +90,13 @@
 素材值支持公网 HTTPS URL 或 `asset://<素材ID>`；拒绝 HTTP、`data:`、内嵌凭据、
 localhost 和私网地址。Flash 模型仅接受公网 URL 的限制由上游判断。
 
+兼容字段：
+
+- `size` 可传 `1280x720` 这类像素尺寸或 `720p` / `1080p` / `4k` 这类分辨率，
+  网关转换为 `aspect_ratio` / `resolution`；与显式字段冲突时返回 400。
+- `generate_audio`、`return_last_frame` 作为可选布尔值原样透传，显式 `false` 保留。
+- `callback_url` 不受上游支持，传入会返回 400；请使用轮询查询任务状态。
+
 ### 直接使用上游格式
 
 客户端可以直接提交项目格式 `references` 或火山方舟格式 `content`，网关校验结构后原样透传：
@@ -132,7 +139,8 @@ localhost 和私网地址。Flash 模型仅接受公网 URL 的限制由上游�
 - `failed`：失败，原因脱敏并截断
 
 成片通过 `GET /v1/videos/{upstream_id}/content` 下载，携带任务提交时选中的渠道 Key；
-该端点重定向到其他域名时会剥离鉴权。`metadata.url` 会记录在任务结果中，但不会作为公开地址直接下发。
+该端点重定向到其他域名时会剥离鉴权。`metadata.url` 只记录在任务私有结果字段中，
+不会写入任务公开数据或作为公开地址直接下发。
 缓存完成前对外 99%，生成稳定本地地址后才返回 100%。
 
 上游 `usage.total_tokens` 不写入任务计费字段，避免轮询框架按 token 重算并覆盖本地售价；

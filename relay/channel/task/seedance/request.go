@@ -58,6 +58,7 @@ type standardRequest struct {
 	Resolution      string                  `json:"resolution,omitempty"`
 	AspectRatio     string                  `json:"aspect_ratio,omitempty"`
 	Ratio           string                  `json:"ratio,omitempty"`
+	Size            string                  `json:"size,omitempty"`
 	Image           string                  `json:"image,omitempty"`
 	ImageURL        string                  `json:"image_url,omitempty"`
 	InputReference  string                  `json:"input_reference,omitempty"`
@@ -94,6 +95,9 @@ type standardRequest struct {
 	OmniReferenceTaskType string `json:"omni_reference_task_type,omitempty"`
 	Draft                 *bool  `json:"draft,omitempty"`
 	AssetReview           *bool  `json:"asset_review,omitempty"`
+	GenerateAudio         *bool  `json:"generate_audio,omitempty"`
+	ReturnLastFrame       *bool  `json:"return_last_frame,omitempty"`
+	CallbackURL           string `json:"callback_url,omitempty"`
 }
 
 type referenceItem struct {
@@ -113,21 +117,25 @@ type upstreamRequest struct {
 	OmniReferenceTaskType string          `json:"omni_reference_task_type,omitempty"`
 	Draft                 *bool           `json:"draft,omitempty"`
 	AssetReview           *bool           `json:"asset_review,omitempty"`
+	GenerateAudio         *bool           `json:"generate_audio,omitempty"`
+	ReturnLastFrame       *bool           `json:"return_last_frame,omitempty"`
 }
 
 type validatedRequest struct {
-	model        string
-	prompt       string
-	duration     int
-	resolution   string
-	aspectRatio  string
-	references   json.RawMessage
-	content      json.RawMessage
-	omniType     string
-	draft        *bool
-	assetReview  *bool
-	price        float64
-	priceEnabled bool
+	model           string
+	prompt          string
+	duration        int
+	resolution      string
+	aspectRatio     string
+	references      json.RawMessage
+	content         json.RawMessage
+	omniType        string
+	draft           *bool
+	assetReview     *bool
+	generateAudio   *bool
+	returnLastFrame *bool
+	price           float64
+	priceEnabled    bool
 }
 
 func readRequest(c *gin.Context, info *relaycommon.RelayInfo) (*validatedRequest, *dto.TaskError) {
@@ -138,6 +146,9 @@ func readRequest(c *gin.Context, info *relaycommon.RelayInfo) (*validatedRequest
 	modelName := strings.TrimSpace(request.Model)
 	if modelName == "" {
 		return nil, invalid("missing_model", "model is required")
+	}
+	if strings.TrimSpace(request.CallbackURL) != "" {
+		return nil, invalid("unsupported_callback_url", "callback_url is not supported; poll GET /v1/videos/{id} instead")
 	}
 
 	images := collectReferences(request.ImageURL, request.Image, request.InputReference)
@@ -235,6 +246,10 @@ func readRequest(c *gin.Context, info *relaycommon.RelayInfo) (*validatedRequest
 		return nil, invalid("invalid_duration", fmt.Sprintf("seconds must be between 1 and %d", relaycommon.MaxTaskDurationSeconds))
 	}
 
+	sizeRatio, sizeResolution, sizeErr := normalizeSize(request.Size)
+	if sizeErr != nil {
+		return nil, invalid("invalid_size", sizeErr.Error())
+	}
 	aspectRatio := strings.TrimSpace(request.AspectRatio)
 	ratioAlias := strings.TrimSpace(request.Ratio)
 	if aspectRatio != "" && ratioAlias != "" && !strings.EqualFold(aspectRatio, ratioAlias) {
@@ -243,10 +258,21 @@ func readRequest(c *gin.Context, info *relaycommon.RelayInfo) (*validatedRequest
 	if aspectRatio == "" {
 		aspectRatio = ratioAlias
 	}
-	if omniType == "edit" || omniType == "extend" {
+	if sizeRatio != "" {
+		if aspectRatio != "" && !strings.EqualFold(aspectRatio, sizeRatio) {
+			return nil, invalid("invalid_aspect_ratio", "size and aspect_ratio conflict")
+		}
 		if aspectRatio == "" {
+			aspectRatio = sizeRatio
+		}
+	}
+	if omniType == "edit" || omniType == "extend" {
+		switch {
+		case aspectRatio == "":
 			aspectRatio = "adaptive"
-		} else if !strings.EqualFold(aspectRatio, "adaptive") {
+		case strings.EqualFold(aspectRatio, "adaptive"):
+			aspectRatio = "adaptive"
+		default:
 			return nil, invalid("invalid_aspect_ratio", "video editing and extension require aspect_ratio=adaptive")
 		}
 	}
@@ -286,6 +312,14 @@ func readRequest(c *gin.Context, info *relaycommon.RelayInfo) (*validatedRequest
 	}
 
 	resolution := strings.ToLower(strings.TrimSpace(request.Resolution))
+	if sizeResolution != "" {
+		if resolution != "" && resolution != sizeResolution {
+			return nil, invalid("invalid_resolution", "size and resolution conflict")
+		}
+		if resolution == "" {
+			resolution = sizeResolution
+		}
+	}
 	publicModel := firstNonEmpty(info.OriginModelName, modelName)
 	price, priceEnabled, priceErr := taskcommon.ResolutionPrice(publicModel, resolution)
 	if priceErr != nil {
@@ -313,18 +347,20 @@ func readRequest(c *gin.Context, info *relaycommon.RelayInfo) (*validatedRequest
 		info.Action = constant.TaskActionGenerate
 	}
 	return &validatedRequest{
-		model:        modelName,
-		prompt:       prompt,
-		duration:     duration,
-		resolution:   resolution,
-		aspectRatio:  aspectRatio,
-		references:   references,
-		content:      request.Content,
-		omniType:     omniType,
-		draft:        request.Draft,
-		assetReview:  request.AssetReview,
-		price:        price,
-		priceEnabled: priceEnabled,
+		model:           modelName,
+		prompt:          prompt,
+		duration:        duration,
+		resolution:      resolution,
+		aspectRatio:     aspectRatio,
+		references:      references,
+		content:         request.Content,
+		omniType:        omniType,
+		draft:           request.Draft,
+		assetReview:     request.AssetReview,
+		generateAudio:   request.GenerateAudio,
+		returnLastFrame: request.ReturnLastFrame,
+		price:           price,
+		priceEnabled:    priceEnabled,
 	}, nil
 }
 
@@ -339,6 +375,8 @@ func (r *validatedRequest) buildBody(upstreamModel string) ([]byte, error) {
 		OmniReferenceTaskType: r.omniType,
 		Draft:                 r.draft,
 		AssetReview:           r.assetReview,
+		GenerateAudio:         r.generateAudio,
+		ReturnLastFrame:       r.returnLastFrame,
 	}
 	if r.duration != 0 {
 		duration := r.duration
@@ -622,9 +660,15 @@ func validateReferenceSource(value string) error {
 	if err != nil || parsed.Scheme != "https" || parsed.Host == "" || parsed.User != nil {
 		return fmt.Errorf("reference media must be a public HTTPS URL or asset:// reference")
 	}
-	host := strings.ToLower(parsed.Hostname())
+	host := strings.TrimRight(strings.ToLower(parsed.Hostname()), ".")
+	if host == "" {
+		return fmt.Errorf("reference media must include a host")
+	}
 	if host == "localhost" || strings.HasSuffix(host, ".localhost") || strings.HasSuffix(host, ".local") {
 		return fmt.Errorf("reference media must not point to a local host")
+	}
+	if isNumericHost(host) {
+		return fmt.Errorf("reference media must not use a numeric host")
 	}
 	if ip := net.ParseIP(host); ip != nil {
 		if !ip.IsGlobalUnicast() || ip.IsPrivate() || ip.IsLoopback() {
@@ -632,6 +676,60 @@ func validateReferenceSource(value string) error {
 		}
 	}
 	return nil
+}
+
+func isNumericHost(host string) bool {
+	if host == "" {
+		return false
+	}
+	if strings.HasPrefix(host, "0x") {
+		return true
+	}
+	for _, char := range host {
+		if char < '0' || char > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+func normalizeSize(value string) (string, string, error) {
+	value = strings.ToLower(strings.TrimSpace(value))
+	if value == "" {
+		return "", "", nil
+	}
+	switch value {
+	case "480p", "720p", "1080p", "4k":
+		return "", value, nil
+	case "720x1280", "1080x1920", "1024x1792":
+		return "9:16", "", nil
+	case "1280x720", "1920x1080", "1792x1024":
+		return "16:9", "", nil
+	case "1024x1024":
+		return "1:1", "", nil
+	case "1024x768":
+		return "4:3", "", nil
+	case "768x1024":
+		return "3:4", "", nil
+	}
+	widthText, heightText, ok := strings.Cut(value, "x")
+	if !ok {
+		return "", "", fmt.Errorf("size must be a pixel size like 1280x720 or a resolution like 720p")
+	}
+	width, widthErr := strconv.Atoi(strings.TrimSpace(widthText))
+	height, heightErr := strconv.Atoi(strings.TrimSpace(heightText))
+	if widthErr != nil || heightErr != nil || width <= 0 || height <= 0 {
+		return "", "", fmt.Errorf("size must be a positive pixel size")
+	}
+	a, b := width, height
+	for b != 0 {
+		a, b = b, a%b
+	}
+	ratio := fmt.Sprintf("%d:%d", width/a, height/a)
+	if ratio == "7:3" {
+		ratio = "21:9"
+	}
+	return ratio, "", nil
 }
 
 func fixedPerCallConfigured(modelName string) bool {

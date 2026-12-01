@@ -248,6 +248,10 @@ func TestReferenceSourceSecurity(t *testing.T) {
 	for _, payload := range []string{
 		`{"model":"m","prompt":"p","seconds":8,"image_url":"http://a.test/1.png"}`,
 		`{"model":"m","prompt":"p","seconds":8,"image_url":"https://127.0.0.1/1.png"}`,
+		`{"model":"m","prompt":"p","seconds":8,"image_url":"https://127.0.0.1./1.png"}`,
+		`{"model":"m","prompt":"p","seconds":8,"image_url":"https://localhost./1.png"}`,
+		`{"model":"m","prompt":"p","seconds":8,"image_url":"https://localhost../1.png"}`,
+		`{"model":"m","prompt":"p","seconds":8,"image_url":"https://2130706433/1.png"}`,
 		`{"model":"m","prompt":"p","seconds":8,"image_url":"https://user:pass@a.test/1.png"}`,
 		`{"model":"m","prompt":"p","seconds":8,"image_url":"data:image/png;base64,AAAA"}`,
 		`{"model":"m","prompt":"p","seconds":8,"image_url":"asset://"}`,
@@ -260,6 +264,58 @@ func TestReferenceSourceSecurity(t *testing.T) {
 
 	body, _, _, _ := validatedBody(t, `{"model":"m","prompt":"p","seconds":8,"image_url":"asset://asset_123"}`)
 	assert.Equal(t, "asset://asset_123", body["references"].([]any)[0].(map[string]any)["source"])
+}
+
+func TestSizeAliasMapsToAspectRatioOrResolution(t *testing.T) {
+	body, _, _, _ := validatedBody(t, `{"model":"m","prompt":"p","seconds":8,"size":"1280x720"}`)
+	assert.Equal(t, "16:9", body["aspect_ratio"])
+	assert.NotContains(t, body, "size")
+
+	body, _, _, _ = validatedBody(t, `{"model":"m","prompt":"p","seconds":8,"size":"1920x1080","aspect_ratio":"16:9"}`)
+	assert.Equal(t, "16:9", body["aspect_ratio"])
+
+	body, _, _, _ = validatedBody(t, `{"model":"m","prompt":"p","seconds":8,"size":"720p"}`)
+	assert.Equal(t, "720p", body["resolution"])
+
+	body, _, _, _ = validatedBody(t, `{"model":"m","prompt":"p","seconds":8,"size":"720p","resolution":"720p"}`)
+	assert.Equal(t, "720p", body["resolution"])
+
+	for name, payload := range map[string]string{
+		"size and ratio conflict":      `{"model":"m","prompt":"p","seconds":8,"size":"1280x720","aspect_ratio":"9:16"}`,
+		"size and resolution conflict": `{"model":"m","prompt":"p","seconds":8,"size":"720p","resolution":"1080p"}`,
+		"unknown size":                 `{"model":"m","prompt":"p","seconds":8,"size":"wide"}`,
+		"zero pixel size":              `{"model":"m","prompt":"p","seconds":8,"size":"0x720"}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			c, info := testContext(t, payload)
+			taskErr := (&TaskAdaptor{}).ValidateRequestAndSetAction(c, info)
+			require.NotNil(t, taskErr)
+			assert.Equal(t, http.StatusBadRequest, taskErr.StatusCode)
+		})
+	}
+}
+
+func TestDocumentedOptionalFieldsAndCallback(t *testing.T) {
+	body, _, _, _ := validatedBody(t, `{"model":"m","prompt":"p","seconds":8,"generate_audio":false,"return_last_frame":false}`)
+	assert.Equal(t, false, body["generate_audio"])
+	assert.Equal(t, false, body["return_last_frame"])
+
+	c, info := testContext(t, `{"model":"m","prompt":"p","seconds":8,"callback_url":"https://callback.example.test/done"}`)
+	taskErr := (&TaskAdaptor{}).ValidateRequestAndSetAction(c, info)
+	require.NotNil(t, taskErr)
+	assert.Equal(t, "unsupported_callback_url", taskErr.Code)
+}
+
+func TestResultURLHostHardening(t *testing.T) {
+	for _, value := range []string{
+		"https://localhost./x.mp4",
+		"https://127.0.0.1./x.mp4",
+		"https://2130706433/x.mp4",
+		"https://0x7f000001/x.mp4",
+	} {
+		assert.False(t, validResultURL(value), value)
+	}
+	assert.True(t, validResultURL("https://cdn.example.test/x.mp4"))
 }
 
 func TestEditAndDraftTaskRequireFixedPricing(t *testing.T) {
